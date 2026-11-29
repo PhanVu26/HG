@@ -1,15 +1,325 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7f8fa"><title>Family Finance</title><link rel="stylesheet" href="styles.css"></head>
-<body><div class="app-shell">
-<header class="topbar"><div><p class="eyebrow">QUẢN LÝ TÀI CHÍNH GIA ĐÌNH</p><h1>Ngân sách</h1></div><button class="icon-button" id="settingsBtn">⚙</button></header>
-<main>
-<section class="period-row"><div><label for="periodType">Xem theo</label><select id="periodType" class="select-control"><option value="month">Tháng</option><option value="quarter">Quý</option><option value="year">Năm</option></select></div><div><label for="periodValue">Thời gian</label><input id="periodValue" class="select-control" type="month"></div></section>
-<section class="hero-card"><div class="hero-top"><span class="muted-light">Tổng thu nhập kỳ này</span><span class="status-pill" id="periodStatus">Chưa thiết lập</span></div><div class="hero-amount" id="totalIncome">0 ₫</div><div class="hero-bottom"><div><span class="muted-light">Đã phân bổ</span><strong id="allocatedAmount">0 ₫</strong></div><div class="align-right"><span class="muted-light">Chưa phân bổ</span><strong id="unallocatedAmount">0 ₫</strong></div></div><div class="progress-track"><div id="allocationProgress" class="progress-fill"></div></div><p class="hero-note" id="heroNote">Thiết lập thu nhập và tỷ lệ để bắt đầu.</p></section>
-<section class="summary-grid"><article class="summary-card"><span class="summary-icon lavender">↗</span><span class="summary-label">Quỹ tích lũy</span><strong id="savingTotal">0 ₫</strong><small>Dự phòng + mục tiêu</small></article><article class="summary-card"><span class="summary-icon mint">◎</span><span class="summary-label">Đầu tư</span><strong id="investmentTotal">0 ₫</strong><small>Ngân sách dự kiến</small></article></section>
-<section class="section-heading"><div><h2>Phân bổ danh mục</h2><p id="categorySubtitle">Ngân sách dự kiến theo danh mục</p></div><button class="text-button" id="editBudgetBtn">Chỉnh sửa</button></section>
-<section id="categoryList" class="category-list"><div class="empty-state">Chưa có ngân sách trong kỳ này.</div></section>
-<section class="insight-card"><div class="insight-mark">i</div><div><strong>Lưu ý về số liệu</strong><p>Đây là kế hoạch phân bổ ngân sách, không phải số tiền đã chi thực tế. Tiền dành cho dự phòng, mục tiêu và đầu tư không tính là chi tiêu tiêu dùng.</p></div></section>
-<section class="section-heading history-heading"><div><h2>Lịch sử ngân sách</h2><p>Các tháng đã lưu trên thiết bị này</p></div></section><section id="historyList" class="history-list"></section>
-</main><nav class="bottom-nav"><button class="nav-item active"><span>▦</span><small>Tổng quan</small></button><button class="nav-item" id="navBudget"><span>◉</span><small>Ngân sách</small></button><button class="nav-item" id="navSettings"><span>⚙</span><small>Cài đặt</small></button></nav></div>
-<div class="modal-backdrop" id="budgetModal" hidden><section class="modal" role="dialog" aria-modal="true"><div class="modal-header"><div><p class="eyebrow">THIẾT LẬP THEO THÁNG</p><h2 id="budgetTitle">Ngân sách tháng</h2></div><button class="close-button" data-close="budgetModal">×</button></div><label class="field-label" for="incomeInput">Tổng thu nhập tháng (VNĐ)</label><input id="incomeInput" class="big-input" type="number" min="0" step="100000" inputmode="numeric" placeholder="Ví dụ: 50000000"><div class="modal-subhead"><div><strong>Tỷ lệ phân bổ</strong><small>Điều chỉnh để tổng bằng 100%</small></div><strong id="percentTotal" class="percent-total">100%</strong></div><div id="allocationEditor" class="allocation-editor"></div><div class="allocation-footer"><span>Tổng tiền phân bổ</span><strong id="allocationMoney">0 ₫</strong></div><p class="validation-message" id="validationMessage">Tỷ lệ phân bổ cần bằng 100%.</p><div class="modal-actions"><button class="button secondary" data-close="budgetModal">Hủy</button><button class="button primary" id="saveBudgetBtn">Lưu ngân sách</button></div></section></div>
-<div class="modal-backdrop" id="settingsModal" hidden><section class="modal" role="dialog" aria-modal="true"><div class="modal-header"><div><p class="eyebrow">TÙY CHỈNH ỨNG DỤNG</p><h2>Cài đặt</h2></div><button class="close-button" data-close="settingsModal">×</button></div><p class="settings-copy">Dữ liệu được lưu trực tiếp trong trình duyệt trên thiết bị này. Không có tài khoản hoặc đồng bộ đám mây.</p><div class="settings-actions"><button class="button secondary full" id="exportBtn">Xuất dữ liệu sao lưu (JSON)</button><label class="button secondary full file-label" for="importFile">Khôi phục dữ liệu (JSON)</label><input id="importFile" type="file" accept="application/json,.json" hidden><button class="button danger full" id="resetBtn">Xóa toàn bộ dữ liệu</button></div><p class="tiny-note">Nên xuất bản sao lưu định kỳ nếu bạn đổi điện thoại hoặc xóa dữ liệu trình duyệt.</p></section></div><div class="toast" id="toast"></div><script src="app.js"></script></body></html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f7f8fa">
+  <title>Family Finance — Plan & Actual</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">QUẢN LÝ TÀI CHÍNH GIA ĐÌNH</p>
+      <h1>Ngân sách</h1>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-button" id="openCategoryBtn" title="Quản lý danh mục" aria-label="Quản lý danh mục">☰</button>
+      <button class="icon-button" id="settingsBtn" title="Cài đặt & Sao lưu" aria-label="Cài đặt">⚙</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Bộ lọc đồng bộ Tháng / Quý / Năm -->
+    <section class="period-row period-row-3">
+      <div>
+        <label for="periodType">Xem theo</label>
+        <select id="periodType" class="select-control">
+          <option value="month">Tháng</option>
+          <option value="quarter">Quý</option>
+          <option value="year">Năm</option>
+        </select>
+      </div>
+      <div id="periodMonthWrap">
+        <label for="periodMonthInput">Tháng</label>
+        <input id="periodMonthInput" class="select-control" type="month">
+      </div>
+      <div id="periodQuarterWrap" hidden>
+        <label for="periodQuarterSelect">Quý</label>
+        <select id="periodQuarterSelect" class="select-control">
+          <option value="1">Quý 1 (T1–T3)</option>
+          <option value="2">Quý 2 (T4–T6)</option>
+          <option value="3">Quý 3 (T7–T9)</option>
+          <option value="4">Quý 4 (T10–T12)</option>
+        </select>
+      </div>
+      <div id="periodYearWrap" hidden>
+        <label for="periodYearInput">Năm</label>
+        <input id="periodYearInput" class="select-control" type="number" min="2000" max="2100" step="1" inputmode="numeric">
+      </div>
+    </section>
+
+    <!-- Thẻ tổng quan Plan vs Actual -->
+    <section class="hero-card">
+      <div class="hero-top">
+        <span class="muted-light">Tổng thu nhập kỳ này (Plan)</span>
+        <span class="status-pill" id="periodStatus">Chưa thiết lập</span>
+      </div>
+      <div class="hero-amount" id="totalIncome">0 ₫</div>
+      <div class="hero-bottom">
+        <div>
+          <span class="muted-light">Đã phân bổ (Plan)</span>
+          <strong id="allocatedAmount">0 ₫</strong>
+        </div>
+        <div class="align-center">
+          <span class="muted-light">Thực chi (Actual)</span>
+          <strong id="actualTotalAmount">0 ₫</strong>
+        </div>
+        <div class="align-right">
+          <span class="muted-light">Còn lại vs Plan</span>
+          <strong id="remainingPlanAmount">0 ₫</strong>
+        </div>
+      </div>
+      <div class="progress-track">
+        <div id="allocationProgress" class="progress-fill"></div>
+      </div>
+      <p class="hero-note" id="heroNote">Thiết lập thu nhập, phân bổ Plan và ghi nhận giao dịch Actual.</p>
+    </section>
+
+    <section class="summary-grid">
+      <article class="summary-card">
+        <span class="summary-icon lavender">↗</span>
+        <span class="summary-label">Quỹ tích lũy (Plan)</span>
+        <strong id="savingTotal">0 ₫</strong>
+        <small id="savingActualNote">Actual: 0 ₫</small>
+      </article>
+      <article class="summary-card">
+        <span class="summary-icon mint">◎</span>
+        <span class="summary-label">Đầu tư (Plan)</span>
+        <strong id="investmentTotal">0 ₫</strong>
+        <small id="investmentActualNote">Actual: 0 ₫</small>
+      </article>
+    </section>
+
+    <!-- Biểu đồ cột Plan vs Actual theo từng danh mục -->
+    <section class="section-heading">
+      <div>
+        <h2>Biểu đồ Plan vs Actual</h2>
+        <p id="chartSubtitle">So sánh ngân sách kế hoạch và thực tế từng danh mục</p>
+      </div>
+      <div class="legend-inline">
+        <span><i class="dot-plan"></i>Plan</span>
+        <span><i class="dot-actual"></i>Actual</span>
+      </div>
+    </section>
+    <section id="planVsActualChart" class="chart-card"></section>
+
+    <!-- Phân bổ danh mục -->
+    <section class="section-heading section-spaced">
+      <div>
+        <h2>Phân bổ & Thực chi danh mục</h2>
+        <p id="categorySubtitle">Tỷ lệ % tính tự động theo thu nhập</p>
+      </div>
+      <div class="action-group">
+        <button class="text-button" id="manageCategoriesBtn">Danh mục</button>
+        <button class="text-button" id="editBudgetBtn">Sửa Plan</button>
+      </div>
+    </section>
+    <section id="categoryList" class="category-list">
+      <div class="empty-state">Chưa có ngân sách trong kỳ này.</div>
+    </section>
+
+    <!-- Giao dịch thực tế (Actual) -->
+    <section class="section-heading section-spaced">
+      <div>
+        <h2>Giao dịch thực tế (Actual)</h2>
+        <p id="txSubtitle">Các khoản chi/thu thực tế trong kỳ</p>
+      </div>
+      <button class="button primary small-btn" id="addTxBtn">+ Thêm giao dịch</button>
+    </section>
+    <section id="transactionList" class="history-list"></section>
+
+    <section class="insight-card">
+      <div class="insight-mark">i</div>
+      <div>
+        <strong>Lưu ý về số liệu</strong>
+        <p>Plan là kế hoạch phân bổ theo thu nhập; Actual là giao dịch thực tế theo ngày. Bộ lọc Tháng / Quý / Năm đồng bộ toàn bộ dashboard, biểu đồ và danh sách giao dịch.</p>
+      </div>
+    </section>
+
+    <section class="section-heading history-heading">
+      <div>
+        <h2>Lịch sử ngân sách tháng</h2>
+        <p>Nhấn vào tháng để chuyển nhanh về chế độ xem Tháng</p>
+      </div>
+    </section>
+    <section id="historyList" class="history-list"></section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="navOverview"><span>▦</span><small>Tổng quan</small></button>
+    <button class="nav-item" id="navBudget"><span>◉</span><small>Plan</small></button>
+    <button class="nav-item" id="navTx"><span>⇄</span><small>Actual</small></button>
+    <button class="nav-item" id="navCategories"><span>☰</span><small>Danh mục</small></button>
+    <button class="nav-item" id="navSettings"><span>⚙</span><small>Cài đặt</small></button>
+  </nav>
+</div>
+
+<!-- Modal Phân bổ Plan (Nhập thu nhập & số tiền từng danh mục -> tự tính %) -->
+<div class="modal-backdrop" id="budgetModal" hidden>
+  <section class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">PHÂN BỔ NGÂN SÁCH PLAN</p>
+        <h2 id="budgetTitle">Ngân sách tháng</h2>
+      </div>
+      <button class="close-button" data-close="budgetModal">×</button>
+    </div>
+
+    <label class="field-label" for="incomeInput">Tổng thu nhập tháng (VNĐ)</label>
+    <input id="incomeInput" class="big-input" type="number" min="0" step="100000" inputmode="numeric" placeholder="Ví dụ: 50000000">
+
+    <div class="modal-subhead">
+      <div>
+        <strong>Số tiền từng danh mục (VNĐ)</strong>
+        <small>Nhập số tiền — hệ thống tự động tính % trên thu nhập</small>
+      </div>
+      <strong id="percentTotal" class="percent-total">0%</strong>
+    </div>
+
+    <div id="allocationEditor" class="allocation-editor"></div>
+
+    <div class="allocation-footer">
+      <span>Tổng tiền đã phân bổ</span>
+      <strong id="allocationMoney">0 ₫</strong>
+    </div>
+    <div class="allocation-footer compact-row">
+      <span>Chưa phân bổ / Vượt thu nhập</span>
+      <strong id="unallocatedEditorMoney">0 ₫</strong>
+    </div>
+    <p class="validation-message valid" id="validationMessage">Nhập thu nhập và số tiền từng danh mục để tự động tính tỷ lệ %.</p>
+
+    <div class="modal-actions">
+      <button class="button secondary" data-close="budgetModal">Hủy</button>
+      <button class="button primary" id="saveBudgetBtn">Lưu Plan</button>
+    </div>
+  </section>
+</div>
+
+<!-- Modal Thêm / Sửa Giao dịch Actual -->
+<div class="modal-backdrop" id="txModal" hidden>
+  <section class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">GHI NHẬN THỰC TẾ</p>
+        <h2 id="txModalTitle">Thêm giao dịch</h2>
+      </div>
+      <button class="close-button" data-close="txModal">×</button>
+    </div>
+
+    <form id="txForm" class="form-stack">
+      <input type="hidden" id="txId">
+
+      <div>
+        <label class="field-label" for="txDate">Ngày giao dịch</label>
+        <input id="txDate" class="select-control" type="date" required>
+      </div>
+
+      <div>
+        <label class="field-label" for="txCategory">Danh mục</label>
+        <select id="txCategory" class="select-control" required></select>
+      </div>
+
+      <div>
+        <label class="field-label" for="txAmount">Số tiền (VNĐ)</label>
+        <input id="txAmount" class="big-input" type="number" min="1" step="1000" inputmode="numeric" placeholder="Ví dụ: 250000" required>
+      </div>
+
+      <div>
+        <label class="field-label" for="txNote">Ghi chú</label>
+        <input id="txNote" class="select-control" type="text" maxlength="200" placeholder="Ví dụ: Đi siêu thị, tiền điện, ăn sáng...">
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="button danger" id="deleteTxBtn" hidden>Xóa</button>
+        <button type="button" class="button secondary" data-close="txModal">Hủy</button>
+        <button type="submit" class="button primary" id="saveTxBtn">Lưu giao dịch</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<!-- Modal CRUD Danh mục -->
+<div class="modal-backdrop" id="categoryModal" hidden>
+  <section class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">QUẢN LÝ DANH MỤC</p>
+        <h2>Danh mục chi & phân bổ</h2>
+      </div>
+      <button class="close-button" data-close="categoryModal">×</button>
+    </div>
+
+    <form id="categoryForm" class="cat-form-box">
+      <input type="hidden" id="catEditId">
+      <div class="cat-form-top">
+        <div class="grow-1">
+          <label class="field-label" for="catNameInput">Tên danh mục</label>
+          <input id="catNameInput" class="select-control" type="text" maxlength="40" placeholder="Ví dụ: Ăn uống, Con cái, Du lịch..." required>
+        </div>
+        <div>
+          <label class="field-label" for="catColorInput">Màu</label>
+          <input id="catColorInput" class="color-input" type="color" value="#4b9a7a">
+        </div>
+      </div>
+
+      <div class="mt-10">
+        <label class="field-label" for="catGroupInput">Nhóm phân loại</label>
+        <select id="catGroupInput" class="select-control">
+          <option value="expense">Chi tiêu / Sinh hoạt</option>
+          <option value="saving">Quỹ tích lũy (Dự phòng / Mục tiêu)</option>
+          <option value="investment">Đầu tư</option>
+        </select>
+      </div>
+
+      <div class="modal-actions mt-12">
+        <button type="button" class="button secondary" id="cancelCatEditBtn" hidden>Hủy sửa</button>
+        <button type="submit" class="button primary" id="saveCatBtn">+ Thêm danh mục</button>
+      </div>
+    </form>
+
+    <div class="modal-subhead">
+      <div>
+        <strong>Danh sách danh mục hiện tại</strong>
+        <small>Chỉnh sửa hoặc xóa danh mục (dữ liệu liên quan sẽ giữ an toàn)</small>
+      </div>
+    </div>
+    <div id="categoryCrudList" class="crud-list"></div>
+  </section>
+</div>
+
+<!-- Modal Cài đặt & Xuất/Nhập JSON -->
+<div class="modal-backdrop" id="settingsModal" hidden>
+  <section class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">TÙY CHỈNH ỨNG DỤNG</p>
+        <h2>Cài đặt & Dữ liệu</h2>
+      </div>
+      <button class="close-button" data-close="settingsModal">×</button>
+    </div>
+    <p class="settings-copy">Dữ liệu lưu trực tiếp trên trình duyệt (LocalStorage: <code>familyFinanceBudget_v1</code>). Bạn có thể xuất file JSON để sao lưu hoặc nhập lại từ bản lưu.</p>
+
+    <div class="mt-10">
+      <label class="field-label" for="importModeSelect">Chế độ khi nhập file JSON</label>
+      <select id="importModeSelect" class="select-control">
+        <option value="merge">Gộp dữ liệu (giữ Plan & giao dịch hiện có, cập nhật trùng ID/tháng)</option>
+        <option value="replace">Ghi đè toàn bộ dữ liệu hiện tại</option>
+      </select>
+    </div>
+
+    <div class="settings-actions">
+      <button class="button secondary full" id="exportBtn">Xuất dữ liệu sao lưu (JSON)</button>
+      <label class="button secondary full file-label" for="importFile">Nhập / Khôi phục dữ liệu (JSON)</label>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+      <button class="button danger full" id="resetBtn">Xóa toàn bộ dữ liệu</button>
+    </div>
+    <p class="tiny-note">Nên xuất bản sao lưu định kỳ nếu bạn đổi thiết bị hoặc xóa dữ liệu trình duyệt.</p>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
